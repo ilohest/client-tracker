@@ -2315,14 +2315,23 @@ const printLivePreview = () => {
   printFrame.style.opacity = "0";
   printFrame.style.pointerEvents = "none";
 
+  // Chrome nomme le PDF d'après le titre de la page *principale*, pas celui de l'iframe.
+  const previousDocumentTitle = document.title;
+  document.title = quotePdfDocumentTitle.value;
+  const restoreTitle = () => {
+    document.title = previousDocumentTitle;
+  };
   const cleanup = () => printFrame.remove();
   printFrame.onload = () => {
     const temporaryWindow = printFrame.contentWindow;
     const temporaryDocument = printFrame.contentDocument;
     if (!temporaryWindow || !temporaryDocument) {
+      restoreTitle();
       cleanup();
       return;
     }
+    temporaryWindow.addEventListener("afterprint", restoreTitle);
+    window.setTimeout(restoreTitle, 30000);
     temporaryDocument.title = quotePdfDocumentTitle.value;
     void temporaryDocument.fonts.ready.finally(() => {
       temporaryWindow.focus();
