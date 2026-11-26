@@ -1043,6 +1043,13 @@ const hydrateFromQuote = (quote: Quote | null) => {
     return;
   }
 
+  // Numérotation automatique : un devis modifiable dont la référence n'est pas au format
+  // date + initiales est aligné à l'ouverture ; les devis verrouillés (envoyés, acceptés…)
+  // gardent la référence que le client a déjà reçue.
+  const quoteRef = quoteStatusMeta[quote.status].locked
+    ? quote.quoteRef
+    : generateQuoteReference(quote.clientName || "", parseQuoteDate(quote.quoteDate));
+
   selectedTemplateId.value = quote.templateId || "";
   const fallbackEmail = splitLegacyEmailDraft(quote.emailDraft || "");
   const rawEmailSubject = quote.emailSubject || fallbackEmail.subject;
@@ -1054,7 +1061,7 @@ const hydrateFromQuote = (quote: Quote | null) => {
     clientFirstName: resolveClientFirstName(quote.clientId || "", liveClientFields.clientName),
     title: quote.title || "",
     projectName: quote.projectName || "",
-    quoteRef: quote.quoteRef,
+    quoteRef,
     hourlyRate: Number(authStore.userProfile?.hourlyRate || 0),
     subjectTemplate: rawEmailSubject,
     bodyTemplate: rawEmailBody,
@@ -1072,7 +1079,7 @@ const hydrateFromQuote = (quote: Quote | null) => {
     validUntil:
       quote.validUntil ||
       getQuoteValidityDate(quote.quoteDate || getTodayQuoteDate()),
-    quoteRef: quote.quoteRef,
+    quoteRef,
     platform: quote.platform,
     customPlatformLabel: quote.customPlatformLabel || "",
     language: quote.language,
